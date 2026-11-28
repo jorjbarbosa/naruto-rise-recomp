@@ -1,4 +1,8 @@
 #!/bin/sh
+# Copyright (C) 2026 Jorge Barbosa
+# SPDX-License-Identifier: GPL-3.0-only
+# Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 # Regenerates cmake/ffmpeg/linux: the FFmpeg configuration of the XMA decoder for Linux x64, the
 # counterpart of ffmpeg-configure.ps1 (which writes cmake/ffmpeg/windows).
 #

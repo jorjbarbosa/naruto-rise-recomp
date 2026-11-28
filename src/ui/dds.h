@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 #pragma once
 
 // DDS files of the game's menus (Naruto_clip.SRA): DXT1, DXT3 and DXT5 with their mip levels.

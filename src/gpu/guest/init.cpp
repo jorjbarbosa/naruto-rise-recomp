@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Hooks on the device creation (8213ECE8). The creation runs as the original: its CPU setup and the
 // packets it writes (into the discard segment) need no replacement. Only the parts that build the
 // command ring and its worker threads are replaced.

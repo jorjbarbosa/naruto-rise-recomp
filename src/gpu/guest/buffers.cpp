@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Vertex and index buffers on the host: which a draw reads from the host's copy, and their uploads.
 
 #include "gpu/guest/buffers.h"

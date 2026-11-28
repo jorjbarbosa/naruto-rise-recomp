@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The graphics API under the renderer: Plume's interface for D3D12 or Vulkan, the API's debug setup,
 // the check that a device can run the renderer, and what the renderer needs past Plume's interface.
 

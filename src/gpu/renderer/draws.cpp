@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Guest draws: recording of each draw over its pipeline, with its constants, vertices and indices.
 
 #include "gpu/renderer/draws.h"
