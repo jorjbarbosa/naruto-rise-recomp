@@ -55,6 +55,17 @@ namespace gpu
         return *open_->list;
     }
 
+    void Context::SetFramebuffer(const plume::RenderFramebuffer* framebuffer)
+    {
+        plume::RenderCommandList& list = Commands();
+        // A list starts with no framebuffer, and a new list has a new submission number.
+        if (framebuffer == framebuffer_ && framebufferSubmission_ == OpenSubmission())
+            return;
+        list.setFramebuffer(framebuffer);
+        framebuffer_ = framebuffer;
+        framebufferSubmission_ = OpenSubmission();
+    }
+
     Context::List& Context::AcquireList()
     {
         List* oldest = nullptr;

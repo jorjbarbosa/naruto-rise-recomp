@@ -178,7 +178,7 @@ namespace gpu
             // is not the memory's any more. It starts over, reading zero where no resolve writes.
             plume::RenderCommandList& list = context_.Commands();
             Barrier(list, plume::RenderBarrierStage::GRAPHICS, *resolved, plume::RenderTextureLayout::COLOR_WRITE);
-            list.setFramebuffer(resolved->framebuffer.get());
+            context_.SetFramebuffer(resolved->framebuffer.get());
             list.clearColor(0, plume::RenderColor(0.0f, 0.0f, 0.0f, 0.0f));
             resolved->region = {};
             entry.latest = resolved;
@@ -211,6 +211,7 @@ namespace gpu
             return;
         context_.Retire(std::make_shared<Surface>(std::move(it->second)));
         surfaces_.erase(it);
+        lastDraw_ = {};
         for (auto framebuffer = drawFramebuffers_.begin(); framebuffer != drawFramebuffers_.end();)
         {
             if (framebuffer->first.first == key || framebuffer->first.second == key)
@@ -227,23 +228,32 @@ namespace gpu
 
     void Targets::BindForDraw(plume::RenderCommandList& list, const SurfaceDesc& color, const SurfaceDesc& depth)
     {
-        // Both first: creating one must not retire the framebuffer of the other.
-        Surface* colorSurface = color.key != 0 ? &EnsureSurface(color) : nullptr;
-        Surface* depthSurface = depth.key != 0 ? &EnsureSurface(depth) : nullptr;
-        if (colorSurface != nullptr)
-            Barrier(list, plume::RenderBarrierStage::GRAPHICS, colorSurface->texture.get(), plume::RenderTextureLayout::COLOR_WRITE);
-        if (depthSurface != nullptr)
-            Barrier(list, plume::RenderBarrierStage::GRAPHICS, depthSurface->texture.get(), plume::RenderTextureLayout::DEPTH_WRITE);
-
-        std::unique_ptr<plume::RenderFramebuffer>& framebuffer = drawFramebuffers_[{ color.key, depth.key }];
-        if (!framebuffer)
+        if (lastDraw_.framebuffer == nullptr || !(lastDraw_.color == color) || !(lastDraw_.depth == depth))
         {
-            const plume::RenderTexture* attachment = colorSurface != nullptr ? colorSurface->texture.get() : nullptr;
-            framebuffer = context_.Device().createFramebuffer(plume::RenderFramebufferDesc(
-                colorSurface != nullptr ? &attachment : nullptr, colorSurface != nullptr ? 1 : 0,
-                depthSurface != nullptr ? depthSurface->texture.get() : nullptr));
+            // Both first: creating one must not retire the framebuffer of the other.
+            Surface* colorSurface = color.key != 0 ? &EnsureSurface(color) : nullptr;
+            Surface* depthSurface = depth.key != 0 ? &EnsureSurface(depth) : nullptr;
+            std::unique_ptr<plume::RenderFramebuffer>& framebuffer = drawFramebuffers_[{ color.key, depth.key }];
+            if (!framebuffer)
+            {
+                const plume::RenderTexture* attachment = colorSurface != nullptr ? colorSurface->texture.get() : nullptr;
+                framebuffer = context_.Device().createFramebuffer(plume::RenderFramebufferDesc(
+                    colorSurface != nullptr ? &attachment : nullptr, colorSurface != nullptr ? 1 : 0,
+                    depthSurface != nullptr ? depthSurface->texture.get() : nullptr));
+            }
+            lastDraw_.color = color;
+            lastDraw_.depth = depth;
+            lastDraw_.colorTexture = colorSurface != nullptr ? colorSurface->texture.get() : nullptr;
+            lastDraw_.depthTexture = depthSurface != nullptr ? depthSurface->texture.get() : nullptr;
+            lastDraw_.framebuffer = framebuffer.get();
         }
-        list.setFramebuffer(framebuffer.get());
+        // Every time: a clear, a resolve or a pass in between may have moved them to other layouts,
+        // and on Vulkan the barrier is what orders the writes of a render pass the draw starts again.
+        if (lastDraw_.colorTexture != nullptr)
+            Barrier(list, plume::RenderBarrierStage::GRAPHICS, lastDraw_.colorTexture, plume::RenderTextureLayout::COLOR_WRITE);
+        if (lastDraw_.depthTexture != nullptr)
+            Barrier(list, plume::RenderBarrierStage::GRAPHICS, lastDraw_.depthTexture, plume::RenderTextureLayout::DEPTH_WRITE);
+        context_.SetFramebuffer(lastDraw_.framebuffer);
     }
 
     ResolvedTexture* Targets::Resolved(uint32_t address)
@@ -271,7 +281,7 @@ namespace gpu
                 continue;
             Surface& surface = EnsureSurface(desc);
             Barrier(list, plume::RenderBarrierStage::GRAPHICS, surface.texture.get(), plume::RenderTextureLayout::COLOR_WRITE);
-            list.setFramebuffer(surface.framebuffer.get());
+            context_.SetFramebuffer(surface.framebuffer.get());
             list.clearColor(0, plume::RenderColor(op.color[0], op.color[1], op.color[2], op.color[3]),
                 rect ? &*rect : nullptr, rect ? 1 : 0);
         }
@@ -282,7 +292,7 @@ namespace gpu
                 return;
             Surface& surface = EnsureSurface(op.depth);
             Barrier(list, plume::RenderBarrierStage::GRAPHICS, surface.texture.get(), plume::RenderTextureLayout::DEPTH_WRITE);
-            list.setFramebuffer(surface.framebuffer.get());
+            context_.SetFramebuffer(surface.framebuffer.get());
             list.clearDepthStencil(op.clearDepth, op.clearStencil, op.depthValue, op.stencil, rect ? &*rect : nullptr,
                 rect ? 1 : 0);
         }
@@ -378,7 +388,7 @@ namespace gpu
         plume::RenderCommandList& list = context_.Commands();
         Barrier(list, plume::RenderBarrierStage::GRAPHICS, source.texture.get(), plume::RenderTextureLayout::SHADER_READ);
         Barrier(list, plume::RenderBarrierStage::GRAPHICS, dest, plume::RenderTextureLayout::COLOR_WRITE);
-        list.setFramebuffer(dest.framebuffer.get());
+        context_.SetFramebuffer(dest.framebuffer.get());
         uint32_t width = uint32_t(region.right - region.left);
         uint32_t height = uint32_t(region.bottom - region.top);
         const plume::RenderViewport viewport{ float(destX), float(destY), float(width), float(height) };

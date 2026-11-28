@@ -350,8 +350,7 @@ namespace gpu
                 {
                     draws->Draw(*op);
                     // A new draw in the same memory, for NewDraw.
-                    std::destroy_at(op.get());
-                    std::construct_at(op.get());
+                    op->Reset();
                 }
                 drawn = std::move(task.draws);
             }
