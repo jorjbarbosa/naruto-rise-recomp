@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // A bilinear copy of the source over the viewport, with a constant alpha the pipeline blends with:
 // the halving of the backdrop and its composition over the sharp image (renderer/backdrop.cpp).
 

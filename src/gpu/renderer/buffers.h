@@ -1,12 +1,18 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 #pragma once
 
 #include "gpu/renderer/renderer.h"
 
 #include <plume_render_interface.h>
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <utility>
 
 namespace gpu
 {
@@ -39,7 +45,14 @@ namespace gpu
             bool readable = false;
         };
 
+        // The slot of recent_ a key goes in.
+        static size_t RecentSlot(const BufferKey& key);
+
         Context& context_;
         std::map<BufferKey, Hosted> buffers_; // ordered by address first
+        // The entries Bind found lately, by a hash of their key: a draw mostly reads the buffers the
+        // draws before it read. An upload keeps the entries where they are; erasing one empties all.
+        static constexpr uint32_t kRecentBits = 9;
+        std::array<std::pair<BufferKey, Hosted*>, 1u << kRecentBits> recent_{};
     };
 }

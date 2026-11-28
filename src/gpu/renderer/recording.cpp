@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Frame recordings: what the recorder keeps while the game runs, and the file format.
 
 #include "gpu/renderer/recording.h"
@@ -126,8 +130,13 @@ namespace gpu
         {
             DrawFields fields{ op.vertexShader, op.pixelShader, op.color, op.depth, op.state, op.stencilReference,
                 op.blendColor, op.streamOffsets, op.hosted, op.hostedIndices, op.vertexConstants, op.pixelConstants,
-                op.shared, op.textures, {}, op.scissor };
+                {}, op.textures, {}, op.scissor };
+            fields.shared.draw = op.shared; // the descriptor indices are the renderer's
             std::copy_n(op.viewport, 6, fields.viewport.begin());
+            // The entries outside textureSlots hold no texture, written as such.
+            for (uint32_t slot = 0; slot < SharedConstants::kFetchSlots; slot++)
+                if ((op.textureSlots & (1u << slot)) == 0)
+                    fields.textures[slot] = {};
             return fields;
         }
 
@@ -145,8 +154,12 @@ namespace gpu
             op.hostedIndices = fields.hostedIndices;
             op.vertexConstants = fields.vertexConstants;
             op.pixelConstants = fields.pixelConstants;
-            op.shared = fields.shared;
+            op.shared = fields.shared.draw;
             op.textures = fields.textures;
+            op.textureSlots = 0;
+            for (uint32_t slot = 0; slot < SharedConstants::kFetchSlots; slot++)
+                if (op.textures[slot].kind != DrawTexture::Kind::None)
+                    op.textureSlots |= 1u << slot;
             std::copy_n(fields.viewport.begin(), 6, op.viewport);
             op.scissor = fields.scissor;
         }

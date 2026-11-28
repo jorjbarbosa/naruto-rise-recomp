@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Recording and submission of GPU work, and the completion thread.
 
 #include "gpu/renderer/context.h"
@@ -49,6 +53,17 @@ namespace gpu
             open_->list->begin();
         }
         return *open_->list;
+    }
+
+    void Context::SetFramebuffer(const plume::RenderFramebuffer* framebuffer)
+    {
+        plume::RenderCommandList& list = Commands();
+        // A list starts with no framebuffer, and a new list has a new submission number.
+        if (framebuffer == framebuffer_ && framebufferSubmission_ == OpenSubmission())
+            return;
+        list.setFramebuffer(framebuffer);
+        framebuffer_ = framebuffer;
+        framebufferSubmission_ = OpenSubmission();
     }
 
     Context::List& Context::AcquireList()

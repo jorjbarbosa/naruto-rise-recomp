@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 #pragma once
 
 #include "gpu/renderer/backend.h"
@@ -46,7 +50,7 @@ namespace gpu
         ~Draws();
 
         // Records the draw; a draw whose shaders or pipeline are missing is skipped (logged).
-        void Draw(DrawOp& op);
+        void Draw(const DrawOp& op);
         // The scale of the draws that follow, the targets' (Targets::SetScale).
         void SetScale(const Scale& scale);
         // Settings::transparencyAa for the draws that follow.
@@ -96,6 +100,7 @@ namespace gpu
             // the slot while Textures::Changes() stays at textureChanges.
             std::array<DrawTexture, SharedConstants::kFetchSlots> textures{};
             std::array<TextureBinding, SharedConstants::kFetchSlots> bindings{};
+            uint32_t textureSlots = 0; // bit i: textures[i] holds a texture (a kind other than None)
             uint64_t textureChanges = 0;
         };
 
@@ -113,6 +118,7 @@ namespace gpu
         ConstantUpload vertexConstants_;
         ConstantUpload pixelConstants_;
         SharedUpload shared_;
+        SharedConstants drawShared_; // the shared constants of the draw being recorded
         ListState state_;
     };
 }

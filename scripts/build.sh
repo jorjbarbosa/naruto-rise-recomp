@@ -1,4 +1,8 @@
 #!/bin/sh
+# Copyright (C) 2026 Jorge Barbosa
+# SPDX-License-Identifier: GPL-3.0-only
+# Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 # Builds the runtime (build/runtime/roan-xenon) from the generated code in build/ppc, the Linux
 # counterpart of build.ps1. Run scripts/recompile.sh first. The first build compiles the whole
 # generated code and takes a few minutes; later builds only recompile what changed.

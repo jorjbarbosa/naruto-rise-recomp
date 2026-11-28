@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The bindless descriptor sets of the translated shaders and the samplers of the fetch constants.
 
 #include "gpu/renderer/descriptors.h"

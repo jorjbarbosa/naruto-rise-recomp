@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 #pragma once
 
 #include "gpu/renderer/renderer.h"
@@ -86,6 +90,8 @@ namespace gpu
             float slopeScale = 0.0f; // what the pipeline was made with
         };
 
+        // Get without lastPipeline_. Owner thread only.
+        const plume::RenderPipeline* Find(const PipelineKey& key, const VertexInput& input);
         // The shader of a cache key, or null when the cache has none (logged once per key). Any thread.
         const plume::RenderShader* Shader(uint64_t key);
         // Creates a pipeline. Any thread.
@@ -120,6 +126,12 @@ namespace gpu
         std::vector<std::thread> workers_;
 
         std::FILE* list_ = nullptr; // owner thread
+
+        // The key and pipeline of the last Get, which the next Get of the same key returns without the
+        // lock: a ready pipeline is replaced only by Get, and SetSlopeScale forgets it. Owner thread;
+        // lastPipeline_ null: none.
+        PipelineKey lastKey_;
+        const plume::RenderPipeline* lastPipeline_ = nullptr;
 
         std::filesystem::path cacheFile_; // empty: the cache is not kept
         std::vector<uint8_t> loadedCache_; // the cache file as read (SaveCache's thread after the constructor)

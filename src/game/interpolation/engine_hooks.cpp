@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The overrides of the Jade engine functions the state interpolation front observes or gates. The
 // three loop functions ask the clock whether the iteration runs the logic; the others run the original
 // and forward to the view clock and the probes (motion record, purity probe, data watch). With the

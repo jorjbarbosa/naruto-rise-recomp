@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 #pragma once
 
 #include "gpu/renderer/descriptors.h"
@@ -9,6 +13,7 @@
 #include <map>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace gpu
 {
@@ -46,7 +51,8 @@ namespace gpu
         void Release(uint32_t begin, uint32_t end);
         // The descriptor indices of a fetch slot's texture, recording the barrier that makes it
         // readable. A texture that is missing or not covered reads as zero. The answer and the barrier
-        // hold for the draws that follow in the command list while Changes() stays the same.
+        // hold for the draws that follow while Changes() stays the same, so a texture bound again
+        // before then is answered from memory, with no barrier.
         TextureBinding Bind(plume::RenderCommandList& list, const DrawTexture& texture);
         // A number that moves whenever Bind may answer differently for the same texture or has to
         // record its barrier again: an upload, a release, a filter change, or a change to the resolved
@@ -65,7 +71,23 @@ namespace gpu
         };
         using Key = std::pair<uint32_t, uint64_t>;
 
+        // A texture bound while Changes() was at `changes`, with its binding: good while Changes()
+        // stays there, since the binding and its barrier hold until then.
+        struct Remembered
+        {
+            DrawTexture texture;
+            TextureBinding binding;
+            uint64_t changes = UINT64_MAX; // none: Changes() never reaches it
+        };
+        // Slots of remembered_: one texture each, the later of two with the same slot replacing the
+        // earlier. A frame binds a few hundred different textures between changes.
+        static constexpr uint32_t kRememberedBits = 10;
+
         Texture* Create(const TextureUpload& upload, const textures::Format& format);
+        // The slot of remembered_ a texture goes in.
+        static size_t RememberedSlot(const DrawTexture& texture);
+        // Bind without remembered_: the descriptors looked up, created on first use.
+        TextureBinding Find(plume::RenderCommandList& list, const DrawTexture& texture);
 
         Context& context_;
         Targets& targets_;
@@ -74,5 +96,7 @@ namespace gpu
         uint32_t anisotropyField_ = 0;
         std::map<Key, std::unique_ptr<Texture>> textures_; // ordered by address, for Release
         uint64_t changes_ = 0; // uploads, releases and filter changes
+        // The textures bound since Changes() last moved, which Bind answers without looking them up.
+        std::vector<Remembered> remembered_ = std::vector<Remembered>(size_t(1) << kRememberedBits);
     };
 }

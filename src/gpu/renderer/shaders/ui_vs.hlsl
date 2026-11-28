@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The host UI's triangles (renderer/ui_pass.cpp): a vertex in frame pixels, moved by the draw's
 // translation, then by its transform, which also holds the projection to clip space.
 

@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The front buffer through the title's gamma ramp, fitted to the viewport. Each window pixel is the
 // average of the image's area under it, so that an image larger than the window (the internal
 // resolution scale) is reduced without skipping texels; enlarged, the area is one texel wide and the

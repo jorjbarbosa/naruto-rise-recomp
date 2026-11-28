@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Jorge Barbosa
+# SPDX-License-Identifier: GPL-3.0-only
+# Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 <#
 .SYNOPSIS
     Samples the threads of a running roan-xenon and lists where each one spends its CPU (Windows).

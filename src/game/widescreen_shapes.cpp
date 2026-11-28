@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The shapes of the interface's movies that reach the edges of a wide picture.
 //
 // widescreen.cpp draws most movies in a 16:9 frame at the middle of the picture, clipped to it. GFx

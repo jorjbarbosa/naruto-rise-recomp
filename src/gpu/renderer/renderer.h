@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 #pragma once
 
 #include "gpu/textures/layout.h"
@@ -77,19 +81,12 @@ namespace gpu
         uint32_t destHeader = 0; // the guest texture header resolved into
     };
 
-    // The shared constant buffer of the translated shaders (register b2, space4), as laid out by
-    // tools/XenosRecomp/XenosRecomp/shader_common.h with patches/XenosRecomp/0003, 0005 and 0006.
-    struct SharedConstants
+    // The part of the shared constants that the capture of a draw fills (SharedConstants::draw).
+    struct DrawShared
     {
-        static constexpr uint32_t kFetchSlots = 32;
         static constexpr uint32_t kVertexElements = 16;
         static constexpr uint32_t kClipPlaneCount = 6;
 
-        // Descriptor indices by texture fetch constant: 2D, 3D and cube textures, samplers.
-        uint32_t texture2D[kFetchSlots] = {};
-        uint32_t texture3D[kFetchSlots] = {};
-        uint32_t textureCube[kFetchSlots] = {};
-        uint32_t sampler[kFetchSlots] = {};
         uint32_t booleans = 0;      // vertex shader b0..b15, then pixel shader b0..b15
         uint32_t specConstants = 0; // SPEC_CONSTANT_* bits
         float halfPixelOffset[2] = {};
@@ -99,6 +96,24 @@ namespace gpu
         // User clip planes in clip space (x, y, z, w; a point is kept where the dot product is
         // not negative); a disabled plane is zero and clips nothing.
         float clipPlanes[kClipPlaneCount][4] = {};
+    };
+    static_assert(sizeof(DrawShared) == 12 * 16);
+
+    // The shared constant buffer of the translated shaders (register b2, space4), as laid out by
+    // tools/XenosRecomp/XenosRecomp/shader_common.h with patches/XenosRecomp/0003, 0005 and 0006:
+    // the descriptor indices the renderer fills, then the capture's part.
+    struct SharedConstants
+    {
+        static constexpr uint32_t kFetchSlots = 32;
+        static constexpr uint32_t kVertexElements = DrawShared::kVertexElements;
+        static constexpr uint32_t kClipPlaneCount = DrawShared::kClipPlaneCount;
+
+        // Descriptor indices by texture fetch constant: 2D, 3D and cube textures, samplers.
+        uint32_t texture2D[kFetchSlots] = {};
+        uint32_t texture3D[kFetchSlots] = {};
+        uint32_t textureCube[kFetchSlots] = {};
+        uint32_t sampler[kFetchSlots] = {};
+        DrawShared draw;
     };
     static_assert(sizeof(SharedConstants) == 44 * 16);
 
@@ -326,8 +341,8 @@ namespace gpu
     using CaptureVector = std::vector<T, UninitializedAllocator<T>>;
 
     // A draw: shaders, targets, state, and copies of the vertices, indices and constants it reads.
-    // Everything is a triangle list by then.
-    struct DrawOp
+    // Everything is a triangle list by then. DrawOpState holds all of it but the textures.
+    struct DrawOpState
     {
         uint64_t vertexShader = 0; // shader cache keys; pixel shader 0: depth only
         uint64_t pixelShader = 0;
@@ -353,11 +368,26 @@ namespace gpu
         // same values.
         ConstantRange vertexConstants;
         ConstantRange pixelConstants;
-        SharedConstants shared; // descriptor indices filled by the renderer from textures
-        std::array<DrawTexture, SharedConstants::kFetchSlots> textures{}; // by texture fetch constant
+        DrawShared shared; // the renderer adds the descriptor indices of the textures
 
         float viewport[6] = {}; // x, y, width, height, min depth, max depth
         Rect scissor;
+    };
+
+    struct DrawOp : DrawOpState
+    {
+        // How the draw samples each texture fetch constant. Bit i of textureSlots: textures[i] holds a
+        // texture (a kind other than None). The other entries hold no texture, whatever they say.
+        uint32_t textureSlots = 0;
+        std::array<DrawTexture, SharedConstants::kFetchSlots> textures{};
+
+        // Starts the draw over as a new one in the same memory. The entries of textures, most of its
+        // size, are left as they are: textureSlots 0 makes them empty.
+        void Reset()
+        {
+            static_cast<DrawOpState&>(*this) = DrawOpState();
+            textureSlots = 0;
+        }
     };
 
     // The console's vertical blank rate: presentation intervals count its vblanks.

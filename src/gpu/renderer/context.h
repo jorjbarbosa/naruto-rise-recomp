@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 #pragma once
 
 #include <plume_render_interface.h>
@@ -79,6 +83,10 @@ namespace gpu
             graphicsSubmission_ = OpenSubmission();
             return kept;
         }
+        // Sets the framebuffer of the open command list, unless it is already the one set there.
+        // Every recorder sets framebuffers through here, so that the check sees all of them; the
+        // barriers that put the attachments in their layouts stay the caller's.
+        void SetFramebuffer(const plume::RenderFramebuffer* framebuffer);
 
     private:
         struct List
@@ -128,6 +136,10 @@ namespace gpu
         uint64_t chunkCursor_ = 0;
         const void* graphicsRecorder_ = nullptr; // ClaimGraphicsState
         uint64_t graphicsSubmission_ = 0;
+        // The framebuffer set in the open command list (SetFramebuffer). A retired framebuffer lives
+        // until its list is done, so no other one takes its address while the entry holds.
+        const plume::RenderFramebuffer* framebuffer_ = nullptr;
+        uint64_t framebufferSubmission_ = 0;
 
         std::thread completer_;
         std::mutex mutex_;

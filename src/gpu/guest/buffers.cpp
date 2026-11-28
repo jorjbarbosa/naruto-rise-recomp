@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Vertex and index buffers on the host: which a draw reads from the host's copy, and their uploads.
 
 #include "gpu/guest/buffers.h"
@@ -37,7 +41,7 @@ namespace gpu::guest
         // The entries the draws found lately, by a hash of their key: most draws read the buffers an
         // earlier draw of the frame read. An entry is null when its slot is empty; all of them go when
         // an entry of g_buffers is erased.
-        constexpr uint32_t kRecentBits = 6;
+        constexpr uint32_t kRecentBits = 9;
         std::array<std::pair<BufferKey, Buffer*>, 1u << kRecentBits> g_recent{};
         uint32_t g_largest = 0; // the largest size of an entry ever made, which bounds the overlap scans
         uint64_t g_frame = 1;

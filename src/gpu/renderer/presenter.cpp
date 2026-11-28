@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The swap chain, the present of the front buffer and the display clock that paces it.
 
 #include "gpu/renderer/presenter.h"
@@ -221,7 +225,7 @@ namespace gpu
         uint32_t height = swapChain_->getHeight();
         list.barriers(plume::RenderBarrierStage::GRAPHICS,
             plume::RenderTextureBarrier(backBuffer, plume::RenderTextureLayout::COLOR_WRITE));
-        list.setFramebuffer(framebuffers_[index].get());
+        context_.SetFramebuffer(framebuffers_[index].get());
         list.clearColor(0, plume::RenderColor(0.0f, 0.0f, 0.0f, 1.0f));
         if (image != nullptr)
         {
