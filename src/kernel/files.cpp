@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // File system: guest paths are mapped to the game's files (read-only, vfs.h) or to a user data folder.
 
 #include "kernel/kernel.h"

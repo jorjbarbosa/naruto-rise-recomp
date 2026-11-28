@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The view block of the main step, run outside it (view_block.h).
 
 #include "game/interpolation/view_block.h"

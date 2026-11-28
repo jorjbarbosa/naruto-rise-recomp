@@ -1,4 +1,8 @@
 #!/bin/sh
+# Copyright (C) 2026 Jorge Barbosa
+# SPDX-License-Identifier: GPL-3.0-only
+# Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 # Builds the patched recompilers and translates the game: game/default.xex into build/ppc,
 # game/AI2C.dll into build/ppc_ai2c and the shaders of game/xeshader.sdb into build/shaders. The Linux
 # counterpart of recompile.ps1.

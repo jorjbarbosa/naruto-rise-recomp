@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The constant ring: the float constants of the draws on their way from the capture to the owner.
 
 #include "gpu/renderer/constant_ring.h"

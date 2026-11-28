@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The data watch (data_watch.h): hardware data breakpoints on up to four guest words.
 
 #include "game/interpolation/data_watch.h"

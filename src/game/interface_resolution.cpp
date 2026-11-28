@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The interface's movies at the internal resolution: GFx viewports scaled by the render scale.
 //
 // GFx tessellates the movies' curves and draws the anti-aliased strip along their edges in viewport

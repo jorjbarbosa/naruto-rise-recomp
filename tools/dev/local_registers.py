@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Jorge Barbosa
+# SPDX-License-Identifier: GPL-3.0-only
+# Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 # Checks XenonRecomp output built with the *_as_local options (config/*.toml): lists the functions in
 # which a local register is live at the entry, that is, read on some path before being written. Such a
 # function takes a value from its caller outside the calling convention, which a local register cannot

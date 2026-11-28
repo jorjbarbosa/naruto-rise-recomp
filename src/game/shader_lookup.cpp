@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // A host cache in front of the shader manager's lookups (JADE_GET_VERTEX_SHADER, JADE_GET_PIXEL_SHADER).
 //
 // The map node of each key is remembered, so a repeated key reads its shader from the node instead of

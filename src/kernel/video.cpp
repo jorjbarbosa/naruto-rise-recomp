@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Video driver (Vd*). The engines and the flip go to the GPU layer (src/gpu); the rest succeeds and
 // the ring buffer setup is recorded.
 

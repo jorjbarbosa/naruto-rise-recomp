@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Engine matrices as guest bit patterns: loads, measures and the blend (matrices.h).
 
 #include "game/interpolation/matrices.h"

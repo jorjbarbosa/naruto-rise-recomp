@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Draws: the hooks of the three D3D draw functions, which commit the device state and post the host draw built from it.
 
 #include "gpu/guest/draw.h"

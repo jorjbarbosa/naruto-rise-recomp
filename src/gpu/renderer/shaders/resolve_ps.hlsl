@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // A resolve that a copy cannot do: one sample of a multisampled color surface, or the depth of a
 // depth-stencil surface. The viewport is the destination region; each pixel reads the source texel
 // at its position plus the offset.

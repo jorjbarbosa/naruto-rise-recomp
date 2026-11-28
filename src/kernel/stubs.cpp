@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Weak stubs for every import of the game (list generated from build/ppc by CMake). The real
 // implementations in the other files override them. A stub logs its first call and returns 0.
 

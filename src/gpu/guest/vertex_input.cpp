@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Vertex layouts: the D3D library's fetch patcher runs on a copy of the vertex shader's microcode,
 // and the patched fetch instructions give each element's stream, offset and format.
 

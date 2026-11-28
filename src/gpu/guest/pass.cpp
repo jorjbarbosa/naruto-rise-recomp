@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Clears, tiled passes and resolves. The D3D functions run as the original (their CPU state and
 // fences are kept, their packets land in the discard segment) and the hooks post the matching
 // host operations. While a pass is tiled the surfaces are backings of the whole tiled area (see

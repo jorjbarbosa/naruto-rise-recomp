@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The translated shaders: decompression of the generated DXIL or SPIR-V cache and lookup by key.
 
 #include "gpu/renderer/shader_cache.h"

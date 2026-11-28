@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The frame: D3DDevice_Swap runs as the original and reaches the host through VdSwap, which presents
 // the front buffer (the texture the title resolved its frame into) and paces the game, by the
 // display's refreshes or by a QPC limiter. The frame batch closes in the KickOff at the end of the

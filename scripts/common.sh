@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Jorge Barbosa
+# SPDX-License-Identifier: GPL-3.0-only
+# Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 # Shared helpers for the Linux build scripts, the counterpart of common.ps1. Source it:
 # . "$(dirname "$0")/common.sh"
 

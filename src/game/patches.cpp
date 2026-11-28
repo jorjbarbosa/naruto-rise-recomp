@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // Game patches: replacements for recompiled functions of default.xex. Recompiled functions are
 // weak aliases (sub_XXXXXXXX) of their implementation (__imp__sub_XXXXXXXX), so a definition here
 // replaces every call to them.

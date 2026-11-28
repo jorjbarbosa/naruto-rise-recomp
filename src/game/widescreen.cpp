@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Jorge Barbosa
+// SPDX-License-Identifier: GPL-3.0-only
+// Part of naruto-rise-recomp (https://github.com/jorjbarbosa/naruto-rise-recomp); see LICENSE.
+
 // The picture in a window wider than 16:9. The guest still renders 1280x720, which the present
 // stretches over the window (gpu::WideStretch). Here the game squeezes what it draws by the same
 // amount, so that it comes out with its own proportions: the cameras see a wider field, and the
