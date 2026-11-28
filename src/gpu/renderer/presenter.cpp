@@ -225,7 +225,7 @@ namespace gpu
         uint32_t height = swapChain_->getHeight();
         list.barriers(plume::RenderBarrierStage::GRAPHICS,
             plume::RenderTextureBarrier(backBuffer, plume::RenderTextureLayout::COLOR_WRITE));
-        list.setFramebuffer(framebuffers_[index].get());
+        context_.SetFramebuffer(framebuffers_[index].get());
         list.clearColor(0, plume::RenderColor(0.0f, 0.0f, 0.0f, 1.0f));
         if (image != nullptr)
         {

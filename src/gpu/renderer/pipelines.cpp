@@ -136,12 +136,14 @@ namespace gpu
 
     size_t Pipelines::KeyHash::operator()(const PipelineKey& key) const
     {
-        // FNV-1a over the bytes: the key has no padding.
-        const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&key);
-        uint64_t hash = 0xCBF29CE484222325ull;
-        for (size_t i = 0; i < sizeof(key); i++)
-            hash = (hash ^ bytes[i]) * 0x100000001B3ull;
-        return size_t(hash);
+        // Over the key's bytes eight at a time: the key has no padding.
+        static_assert(sizeof(PipelineKey) % 8 == 0);
+        uint64_t words[sizeof(PipelineKey) / 8];
+        memcpy(words, &key, sizeof(key));
+        uint64_t hash = 0;
+        for (uint64_t word : words)
+            hash = (hash ^ word) * 0x9E3779B97F4A7C15ull;
+        return size_t(hash ^ (hash >> 32));
     }
 
     Pipelines::Pipelines(Context& context, const plume::RenderPipelineLayout& layout, float slopeScale,
@@ -278,6 +280,19 @@ namespace gpu
 
     const plume::RenderPipeline* Pipelines::Get(const PipelineKey& key, const VertexInput& input)
     {
+        if (lastPipeline_ != nullptr && key == lastKey_)
+            return lastPipeline_;
+        const plume::RenderPipeline* pipeline = Find(key, input);
+        if (pipeline != nullptr)
+        {
+            lastKey_ = key;
+            lastPipeline_ = pipeline;
+        }
+        return pipeline;
+    }
+
+    const plume::RenderPipeline* Pipelines::Find(const PipelineKey& key, const VertexInput& input)
+    {
         std::unique_lock lock(mutex_);
         auto it = entries_.find(key);
         bool inserted = it == entries_.end();
@@ -330,6 +345,7 @@ namespace gpu
     {
         std::lock_guard lock(mutex_);
         slopeScale_ = slopeScale;
+        lastPipeline_ = nullptr;
     }
 
     void Pipelines::NoteDrawCost(bool created, double ms, const PipelineKey& key)

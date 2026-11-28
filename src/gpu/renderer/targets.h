@@ -146,6 +146,17 @@ namespace gpu
             ResolvedTexture* latest = nullptr; // the one the last resolve wrote; null: it was released
         };
 
+        // The targets of the last draw, which the next draw with the same descriptions binds without
+        // looking them up; RetireSurface forgets them.
+        struct DrawTargets
+        {
+            SurfaceDesc color;
+            SurfaceDesc depth;
+            plume::RenderTexture* colorTexture = nullptr;
+            plume::RenderTexture* depthTexture = nullptr;
+            const plume::RenderFramebuffer* framebuffer = nullptr; // null: none kept
+        };
+
         // The surface of a description, (re)created when the guest describes it differently.
         Surface& EnsureSurface(const SurfaceDesc& desc);
         void RetireSurface(uint32_t key);
@@ -174,5 +185,6 @@ namespace gpu
         uint64_t resolvedChanges_ = 0;
         // The framebuffers of the draws, by (color key, depth key).
         std::map<std::pair<uint32_t, uint32_t>, std::unique_ptr<plume::RenderFramebuffer>> drawFramebuffers_;
+        DrawTargets lastDraw_;
     };
 }

@@ -92,18 +92,56 @@ namespace gpu::guest
         // at a time, as the device itself requires.
         uint32_t g_changedSlots = ~0u;
 
+        // The words of a fetch constant as the guest holds them.
+        using FetchWords = std::array<uint32_t, 6>;
+
+        // The decodes of the fetch constants by their words: the title sets most texture fetch
+        // constants again before each draw, mostly to the words they held. A decode depends on
+        // nothing but the words and what g_epoch counts, so it stays good while g_epoch stays at its
+        // epoch. One decode per entry, by a hash of the words; the later of two with the same entry
+        // replaces the earlier.
+        struct Decoded
+        {
+            FetchWords words{};
+            uint64_t epoch = 0; // 0: empty (g_epoch starts at 1)
+            Slot slot;
+        };
+        constexpr uint32_t kDecodedBits = 10;
+        std::array<Decoded, 1u << kDecodedBits> g_decoded;
+
+        Decoded& DecodedSlot(const FetchWords& words)
+        {
+            uint64_t hash = 0;
+            for (uint32_t word : words)
+                hash = (hash ^ word) * 0x9E3779B97F4A7C15ull;
+            return g_decoded[hash >> (64 - kDecodedBits)];
+        }
+
+        FetchWords ReadFetchWords(uint32_t address)
+        {
+            FetchWords words;
+            for (uint32_t i = 0; i < 6; i++)
+                words[i] = mem::Load32(address + 4 * i);
+            return words;
+        }
+
         // A fetch constant with its base and mip addresses as GPU addresses (headers hold guest
         // addresses, the device the GPU ones).
-        textures::Fetch ReadFetch(uint32_t address)
+        textures::Fetch GpuFetch(const FetchWords& words)
         {
             textures::Fetch fetch;
             for (uint32_t i = 0; i < 6; i++)
-                fetch.d[i] = mem::Load32(address + 4 * i);
+                fetch.d[i] = words[i];
             if (fetch.BaseAddress() != 0)
                 fetch.d[1] = GpuAddress(fetch.BaseAddress()) | (fetch.d[1] & 0xFFF);
             if (fetch.MipAddress() != 0)
                 fetch.d[5] = GpuAddress(fetch.MipAddress()) | (fetch.d[5] & 0xFFF);
             return fetch;
+        }
+
+        textures::Fetch ReadFetch(uint32_t address)
+        {
+            return GpuFetch(ReadFetchWords(address));
         }
 
         uint64_t LayoutKey(const textures::Fetch& fetch)
@@ -266,6 +304,56 @@ namespace gpu::guest
             Invalidate(address);
         }
 
+        // The texture of a texture fetch constant (base and mip addresses as GPU addresses), with
+        // its content when it is an uploaded one. Under g_mutex.
+        Slot DecodeFetch(const textures::Fetch& fetch)
+        {
+            Slot entry;
+            DrawTexture texture;
+            texture.address = KeyAddress(fetch);
+            texture.format = fetch.Format();
+            texture.swizzle = fetch.Swizzle();
+            texture.sampler.clamp = fetch.Clamp();
+            texture.sampler.filter = fetch.Filter();
+            texture.sampler.lodBias = fetch.LodBias();
+            texture.sampler.border = fetch.BorderColor();
+            if (texture.address != 0 && g_resolved.contains(texture.address))
+            {
+                texture.kind = fetch.DimensionField() == kDimensionCube ? DrawTexture::Kind::Cube : DrawTexture::Kind::Planar;
+                texture.resolved = true;
+                entry.texture = texture;
+                return entry;
+            }
+
+            // A content is described once; its layout follows from its key.
+            texture.layout = LayoutKey(fetch);
+            auto it = g_contents.find({ texture.address, texture.layout });
+            if (it == g_contents.end())
+            {
+                textures::Layout layout;
+                const char* reason = nullptr;
+                if (!textures::DescribeTexture(fetch, layout, reason))
+                {
+                    LogUncovered(reason, fetch.Format());
+                    return entry;
+                }
+                CheckUnapplied(fetch);
+                it = g_contents.emplace(std::pair(texture.address, texture.layout), Content()).first;
+                Content& content = it->second;
+                content.kind = layout.dimension == textures::Dimension::kCube ? DrawTexture::Kind::Cube
+                                                                               : DrawTexture::Kind::Planar;
+                content.ranges = PhysicalRanges(layout);
+                content.layout = std::move(layout);
+            }
+            Content& content = it->second;
+            texture.kind = content.kind;
+            texture.mipMin = content.layout.mipMin;
+            texture.mipMax = content.layout.mipMax;
+            entry.texture = texture;
+            entry.content = &content;
+            return entry;
+        }
+
         // Decodes a fetch constant of the device into its slot. Under g_mutex.
         void DecodeSlot(uint32_t device, uint32_t slot)
         {
@@ -284,51 +372,15 @@ namespace gpu::guest
                 return;
             }
             g_textureSlots |= 1u << slot;
-            entry = {};
-            textures::Fetch fetch = ReadFetch(address);
-
-            DrawTexture texture;
-            texture.address = KeyAddress(fetch);
-            texture.format = fetch.Format();
-            texture.swizzle = fetch.Swizzle();
-            texture.sampler.clamp = fetch.Clamp();
-            texture.sampler.filter = fetch.Filter();
-            texture.sampler.lodBias = fetch.LodBias();
-            texture.sampler.border = fetch.BorderColor();
-            if (texture.address != 0 && g_resolved.contains(texture.address))
+            const FetchWords words = ReadFetchWords(address);
+            Decoded& decoded = DecodedSlot(words);
+            if (decoded.epoch != g_epoch || decoded.words != words)
             {
-                texture.kind = fetch.DimensionField() == kDimensionCube ? DrawTexture::Kind::Cube : DrawTexture::Kind::Planar;
-                texture.resolved = true;
-                entry.texture = texture;
-                return;
+                decoded.words = words;
+                decoded.epoch = g_epoch;
+                decoded.slot = DecodeFetch(GpuFetch(words));
             }
-
-            // A content is described once; its layout follows from its key.
-            texture.layout = LayoutKey(fetch);
-            auto it = g_contents.find({ texture.address, texture.layout });
-            if (it == g_contents.end())
-            {
-                textures::Layout layout;
-                const char* reason = nullptr;
-                if (!textures::DescribeTexture(fetch, layout, reason))
-                {
-                    LogUncovered(reason, fetch.Format());
-                    return;
-                }
-                CheckUnapplied(fetch);
-                it = g_contents.emplace(std::pair(texture.address, texture.layout), Content()).first;
-                Content& content = it->second;
-                content.kind = layout.dimension == textures::Dimension::kCube ? DrawTexture::Kind::Cube
-                                                                               : DrawTexture::Kind::Planar;
-                content.ranges = PhysicalRanges(layout);
-                content.layout = std::move(layout);
-            }
-            Content& content = it->second;
-            texture.kind = content.kind;
-            texture.mipMin = content.layout.mipMin;
-            texture.mipMax = content.layout.mipMax;
-            entry.texture = texture;
-            entry.content = &content;
+            entry = decoded.slot;
         }
     }
 
@@ -364,6 +416,8 @@ namespace gpu::guest
             Slot& entry = g_slots[slot];
             const DrawTexture& texture = entry.texture;
             op.textures[slot] = texture;
+            if (texture.kind != DrawTexture::Kind::None)
+                op.textureSlots |= 1u << slot;
             if (entry.content == nullptr || entry.content->checkedFrame == g_frame)
                 continue;
 

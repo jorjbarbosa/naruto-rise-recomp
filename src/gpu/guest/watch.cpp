@@ -30,12 +30,26 @@ namespace gpu::guest
             return { first, bytes != 0 ? ((address + bytes - 1) >> kPageShift) + 1 : first };
         }
 
+        // Pages per block of g_blockChecks.
+        constexpr uint32_t kBlockShift = 4;
+        constexpr uint32_t kBlockPages = 1u << kBlockShift;
+
         std::mutex g_mutex; // the state below
         uint64_t g_check = 0;
         std::vector<uint64_t> g_pageChecks(kPhysicalPages);
+        // The latest number among the pages of each block, so that a range reads its whole blocks
+        // at once. A check gives its pages the newest number there is, which the block then takes.
+        std::vector<uint64_t> g_blockChecks(kPhysicalPages >> kBlockShift);
         bool g_sweepDue = true;
         PageSpan g_asked; // the pages WrittenBySweep was asked about since the last sweep
         PageSpan g_swept; // the pages the last sweep covered
+
+        // Gives a page the number of a check, the newest one. Under g_mutex.
+        void MarkWritten(uint32_t page, uint64_t check)
+        {
+            g_pageChecks[page] = check;
+            g_blockChecks[page >> kBlockShift] = check;
+        }
 
         // Gives the pages of [address, address + bytes) written since the last check that covered them
         // the number of a check. Returns whether there is one. Under g_mutex.
@@ -47,19 +61,26 @@ namespace gpu::guest
             {
                 // Without the OS's answer, every page counts as written.
                 PageSpan pages = Pages(address, bytes);
-                std::fill(g_pageChecks.begin() + pages.first, g_pageChecks.begin() + pages.end, check);
+                for (uint32_t page = pages.first; page < pages.end; page++)
+                    MarkWritten(page, check);
                 return true;
             }
             for (uint32_t page : written)
-                g_pageChecks[(page - GuestPhysical(0)) >> kPageShift] = check;
+                MarkWritten((page - GuestPhysical(0)) >> kPageShift, check);
             return !written.empty();
         }
 
-        // The number of the latest check that found one of the pages written (0: none). Under g_mutex.
+        // The number of the latest check that found one of the pages written (0: none): the pages
+        // outside whole blocks one by one, the whole blocks through g_blockChecks. Under g_mutex.
         uint64_t LatestWrite(PageSpan pages)
         {
             uint64_t latest = 0;
-            for (uint32_t page = pages.first; page < pages.end; page++)
+            uint32_t page = pages.first;
+            for (; page < pages.end && (page & (kBlockPages - 1)) != 0; page++)
+                latest = std::max(latest, g_pageChecks[page]);
+            for (; page + kBlockPages <= pages.end; page += kBlockPages)
+                latest = std::max(latest, g_blockChecks[page >> kBlockShift]);
+            for (; page < pages.end; page++)
                 latest = std::max(latest, g_pageChecks[page]);
             return latest;
         }

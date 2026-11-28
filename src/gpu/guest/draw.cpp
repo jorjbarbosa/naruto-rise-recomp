@@ -409,7 +409,7 @@ namespace gpu::guest
         // The enabled user clip planes (PA_CL_CLIP_CNTL bits 0..5) for the vertex shader's clip
         // distances; the disabled ones stay zero and clip nothing. The game's reflection pass
         // enables plane 0 alone, with the plain clip mode.
-        void ReadClipPlanes(const Device& device, uint32_t devAddress, SharedConstants& shared)
+        void ReadClipPlanes(const Device& device, uint32_t devAddress, DrawShared& shared)
         {
             uint32_t clipControl = device.Register(reg::kClipControl);
             uint32_t planes = clipControl & kUserClipPlanes;

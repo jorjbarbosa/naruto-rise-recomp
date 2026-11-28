@@ -179,9 +179,33 @@ namespace gpu
 
     TextureBinding Textures::Bind(plume::RenderCommandList& list, const DrawTexture& texture)
     {
-        TextureBinding binding;
         if (texture.kind == DrawTexture::Kind::None)
-            return binding;
+            return {};
+        const uint64_t changes = Changes();
+        Remembered& entry = remembered_[RememberedSlot(texture)];
+        if (entry.changes == changes && entry.texture == texture)
+            return entry.binding;
+        entry.texture = texture;
+        entry.binding = Find(list, texture);
+        entry.changes = changes;
+        return entry.binding;
+    }
+
+    size_t Textures::RememberedSlot(const DrawTexture& texture)
+    {
+        // Every field that tells two textures apart, folded into the slot's bits.
+        const SamplerState& sampler = texture.sampler;
+        uint64_t hash = uint64_t(texture.address) << 32 ^ texture.layout;
+        for (uint64_t word : { uint64_t(texture.format) << 32 | texture.swizzle,
+                 uint64_t(texture.mipMin) << 32 | texture.mipMax << 8 | uint32_t(texture.kind) << 1 | (texture.resolved ? 1u : 0u),
+                 uint64_t(sampler.clamp) << 32 | sampler.filter, uint64_t(uint32_t(sampler.lodBias)) << 32 | sampler.border })
+            hash = (hash ^ (hash >> 29)) * 0xBF58476D1CE4E5B9ull ^ word;
+        return size_t((hash * 0x9E3779B97F4A7C15ull) >> (64 - kRememberedBits));
+    }
+
+    TextureBinding Textures::Find(plume::RenderCommandList& list, const DrawTexture& texture)
+    {
+        TextureBinding binding;
         // The filter override: on the title's own textures, where the fetch is trilinear (a minifying
         // linear filter between linear levels: the surfaces the anisotropic filter sharpens at a
         // grazing angle). Resolved textures, point fetches and the bone matrices keep the title's.

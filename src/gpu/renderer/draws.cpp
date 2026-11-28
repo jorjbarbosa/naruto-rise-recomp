@@ -16,6 +16,7 @@
 #include "log.h"
 
 #include <algorithm>
+#include <bit>
 #include <cstring>
 
 namespace gpu
@@ -109,7 +110,7 @@ namespace gpu
         return last.upload.Reference();
     }
 
-    void Draws::Draw(DrawOp& op)
+    void Draws::Draw(const DrawOp& op)
     {
         PipelineKey key;
         key.vertexShader = op.vertexShader;
@@ -210,18 +211,30 @@ namespace gpu
         {
             state_.textures = {};
             state_.bindings = {};
+            state_.textureSlots = 0;
             state_.textureChanges = changes;
         }
-        SharedConstants shared = op.shared;
+        // The draw's shared constants: the capture's part, then the descriptor indices of its textures.
+        SharedConstants& shared = drawShared_;
+        shared.draw = op.shared;
         if (alphaToCoverage)
-            shared.specConstants = (shared.specConstants & ~kSpecAlphaTest) | kSpecAlphaToCoverage;
+            shared.draw.specConstants = (shared.draw.specConstants & ~kSpecAlphaTest) | kSpecAlphaToCoverage;
+        // A slot with no texture in the draw nor in the state has the binding of none in both, so only
+        // the slots with a texture on either side are compared.
+        static const DrawTexture kNoTexture;
+        for (uint32_t slots = op.textureSlots | state_.textureSlots; slots != 0; slots &= slots - 1)
+        {
+            const uint32_t slot = uint32_t(std::countr_zero(slots));
+            const DrawTexture& texture = (op.textureSlots & (1u << slot)) != 0 ? op.textures[slot] : kNoTexture;
+            if (state_.textures[slot] != texture)
+            {
+                state_.bindings[slot] = textures_.Bind(list, texture);
+                state_.textures[slot] = texture;
+            }
+        }
+        state_.textureSlots = op.textureSlots;
         for (uint32_t slot = 0; slot < SharedConstants::kFetchSlots; slot++)
         {
-            if (state_.textures[slot] != op.textures[slot])
-            {
-                state_.bindings[slot] = textures_.Bind(list, op.textures[slot]);
-                state_.textures[slot] = op.textures[slot];
-            }
             const TextureBinding& binding = state_.bindings[slot];
             shared.texture2D[slot] = binding.texture2D;
             shared.textureCube[slot] = binding.textureCube;
